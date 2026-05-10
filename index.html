@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حديقة سرية</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rose: #c8506a;
+    --blush: #f2c4ce;
+    --deep: #2a0a14;
+    --petal: #fde8ee;
+    --gold: #d4a96a;
+    --cream: #fff8f5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Tajawal', sans-serif;
+    background: var(--deep);
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── LOCK SCREEN ── */
+  #lock-screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    background: radial-gradient(ellipse at 50% 60%, #3d0a1e 0%, #1a0409 100%);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+
+  #lock-screen.fade-out {
+    opacity: 0;
+    transform: scale(1.08);
+    pointer-events: none;
+  }
+
+  .lock-petals {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+
+  .petal {
+    position: absolute;
+    width: 10px; height: 16px;
+    background: radial-gradient(ellipse, #c8506a88, #c8506a22);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    animation: drift linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes drift {
+    0%   { transform: translateY(-40px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.7; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  .lock-title {
+    font-family: 'Amiri', serif;
+    font-size: clamp(2rem, 6vw, 3.8rem);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    color: var(--blush);
+    margin-bottom: 0.3em;
+    text-shadow: 0 0 40px #c8506a66;
+    animation: glow 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from { text-shadow: 0 0 20px #c8506a44; }
+    to   { text-shadow: 0 0 60px #c8506a99, 0 0 100px #c8506a33; }
+  }
+
+  .lock-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.35em;
+    color: #c8506a99;
+    text-transform: uppercase;
+    margin-bottom: 3.5rem;
+  }
+
+  .input-wrapper {
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+
+  #password-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #c8506a55;
+    padding: 0.6rem 2rem 0.6rem 0.4rem;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    color: var(--blush);
+    text-align: center;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.3s;
+    caret-color: var(--rose);
+    direction: ltr;
+  }
+
+  #password-input::placeholder { color: #c8506a44; letter-spacing: 0.2em; font-size: 1rem; }
+  #password-input:focus { border-color: var(--rose); }
+
+  .enter-btn {
+    display: block;
+    margin: 0 auto;
+    background: none;
+    border: 1px solid #c8506a55;
+    color: var(--blush);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    padding: 0.75rem 2.5rem;
+    cursor: pointer;
+    transition: all 0.35s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .enter-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--rose);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s ease;
+    z-index: -1;
+  }
+
+  .enter-btn:hover { border-color: var(--rose); color: white; }
+  .enter-btn:hover::before { transform: scaleX(1); }
+
+  .error-msg {
+    margin-top: 1.2rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: #e07;
+    opacity: 0;
+    transition: opacity 0.4s;
+    text-transform: uppercase;
+  }
+  .error-msg.show { opacity: 1; }
+
+  .heart-lock {
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    animation: pulse 2s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px #c8506a88);
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%       { transform: scale(1.12); }
+  }
+
+  /* ── LOVE PAGE ── */
+  #love-page {
+    display: none;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #love-page.visible { display: block; }
+
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, #3d0a1e 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 80%, #1a0a2e 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 50%, #2a0a14 0%, #0d0007 100%);
+  }
+
+  .floating-hearts {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  }
+
+  .fh {
+    position: absolute;
+    font-size: 1.2rem;
+    opacity: 0;
+    animation: floatHeart linear infinite;
+  }
+
+  @keyframes floatHeart {
+    0%   { transform: translateY(110vh) scale(0.6) rotate(-15deg); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.2; }
+    100% { transform: translateY(-10vh) scale(1) rotate(15deg); opacity: 0; }
+  }
+
+  .page-content {
+    position: relative; z-index: 2;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 4rem 2rem 6rem;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 4rem;
+    animation: fadeUp 1.2s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-header .eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+
+  .page-header h1 {
+    font-family: 'Amiri', serif;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    font-weight: 400;
+    font-style: normal;
+    line-height: 1.3;
+    color: var(--blush);
+    text-shadow: 0 0 60px #c8506a55;
+    margin-bottom: 1.2rem;
+  }
+
+  .page-header .divider {
+    display: flex; align-items: center; gap: 1rem;
+    justify-content: center; color: #c8506a66;
+    font-size: 1.2rem; margin-top: 0.5rem;
+  }
+
+  .page-header .divider::before,
+  .page-header .divider::after {
+    content: '';
+    width: 80px; height: 1px;
+    background: linear-gradient(to right, transparent, #c8506a66);
+  }
+  .page-header .divider::after { background: linear-gradient(to left, transparent, #c8506a66); }
+
+  /* Cards */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+
+  .card {
+    background: linear-gradient(135deg, #ffffff08, #ffffff03);
+    border: 1px solid #c8506a22;
+    border-radius: 2px;
+    padding: 2.2rem 2.4rem;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: transform 0.4s ease, border-color 0.4s, box-shadow 0.4s;
+    animation: cardIn 0.8s ease forwards;
+  }
+
+  @keyframes cardIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:hover {
+    border-color: #c8506a55;
+    box-shadow: 0 8px 40px #c8506a18;
+    transform: translateY(-3px);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(to bottom, var(--rose), transparent);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .card:hover::before { opacity: 1; }
+
+  .card-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3.5rem;
+    font-weight: 300;
+    color: #c8506a18;
+    position: absolute;
+    top: 0.5rem; right: 1.5rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .card-icon {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .card-quote {
+    font-family: 'Amiri', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.9;
+    color: var(--blush);
+    margin-bottom: 0.8rem;
+    direction: rtl;
+  }
+
+  .card-caption {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+
+  /* Closing */
+  .closing {
+    text-align: center;
+    margin-top: 4rem;
+    opacity: 0;
+    animation: fadeUp 1s ease 2s forwards;
+  }
+
+  .closing p {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.3rem;
+    color: #c8506a88;
+  }
+
+  .big-heart {
+    font-size: 2.5rem;
+    display: block;
+    margin: 1rem auto 0;
+    animation: pulse 2.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 15px #c8506a);
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ LOCK SCREEN ═══ -->
+<div id="lock-screen">
+  <div class="lock-petals" id="lock-petals"></div>
+  <div class="heart-lock">🌹</div>
+  <h1 class="lock-title">حديقة سرية</h1>
+  <p class="lock-sub">اهمس بكلمة السر لتدخل</p>
+  <div class="input-wrapper">
+    <input id="password-input" type="password" placeholder="أدخل الكلمة…" autocomplete="off" />
+  </div>
+  <button class="enter-btn" onclick="tryEnter()">افتح ✦</button>
+  <p class="error-msg" id="error-msg">كلمة السر خاطئة يا عزيزي ✦</p>
+</div>
+
+<!-- ═══ LOVE PAGE ═══ -->
+<div id="love-page">
+  <div class="bg-canvas"></div>
+  <div class="floating-hearts" id="floating-hearts"></div>
+
+  <div class="page-content">
+
+    <header class="page-header">
+      <p class="eyebrow">وجدت طريقك إلى هنا</p>
+      <h1>يا سما يا قمر 🌙</h1>
+      <div class="divider">♥</div>
+    </header>
+
+    <div class="cards-grid" id="cards-grid"></div>
+
+    <div class="closing">
+      <p>يا سما.. أحلى من القمر وأعذب من العسل 🍯</p>
+      <span class="big-heart">♥</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const quotes = [
+  {
+    icon: "🌙",
+    quote: "سما.. اسمٌ يشبهكِ، عالٍ وصافٍ كالسماء، ما نظرتُ إلى القمر إلا ورأيتُ فيه ابتسامتكِ.",
+    caption: "✦"
+  },
+  {
+    icon: "🍯",
+    quote: "كلامكِ يا سما أحلى من العسل، ولو خيّروني بين العسل وحديثكِ لما ترددتُ لحظة.",
+    caption: "✦"
+  },
+  {
+    icon: "🌹",
+    quote: "يا سما، القمر يحسدكِ على نورك، والنجوم تتمنى لو أن اسمها كان اسمكِ.",
+    caption: "✦"
+  },
+  {
+    icon: "✨",
+    quote: "من قال إن القمر في السماء؟ القمر يا سما في عينيكِ، وأنا من أسعد الناس لأنني أراه.",
+    caption: "✦"
+  },
+  {
+    icon: "🌸",
+    quote: "سما.. حين تضحكين يصبح العالم أجمل، وحين تغيبين يبحث القلب عنكِ بين الكلمات.",
+    caption: "✦"
+  },
+  {
+    icon: "🕊️",
+    quote: "ما أحلى اسمكِ على اللسان! سما.. كأن من سمّاكِ كان يعرف أنكِ ستكونين أعلى من كل الأشياء الجميلة.",
+    caption: "✦"
+  },
+  {
+    icon: "💌",
+    quote: "يا سما، أنتِ مثل العسل، كلما اقتربتِ كلما أردتُ أن أبقى قريباً من دفء حضوركِ.",
+    caption: "✦"
+  },
+  {
+    icon: "🌺",
+    quote: "القمر يطلع كل ليلة ويغيب، لكن سما في القلب لا تغيب، مقيمةٌ هناك كأنها بنت المكان.",
+    caption: "✦"
+  },
+  {
+    icon: "⭐",
+    quote: "لو سألتني ما أحلى شيء سمعته أذني، لقلتُ: اسمكِ. سما.. حرفان يكفيان لتضيء يومي.",
+    caption: "✦"
+  },
+  {
+    icon: "🌷",
+    quote: "يا أحلى من القمر وأعذب من العسل، يا سما.. الدنيا بوجودكِ فيها تستاهل.",
+    caption: "✦"
+  },
+  {
+    icon: "🌟",
+    quote: "أنتِ سما.. ونحن نجومك، نتألق فقط لأنكِ موجودة، وبدونكِ ما كان للسماء معنى.",
+    caption: "✦"
+  },
+  {
+    icon: "🌙",
+    quote: "يا سما، الليل من غير قمرك ما يكملش، وأنا من غير ابتسامتكِ ما يكملش يومي.",
+    caption: "✦"
+  },
+  {
+    icon: "🍯",
+    quote: "ربّنا لمّا خلق العسل فكّر فيكِ يا سما، عشان ما في حاجة أحلى منكِ في الدنيا دي.",
+    caption: "✦"
+  },
+  {
+    icon: "✨",
+    quote: "سما.. لو النجوم اتكلمت كانت قالت اسمكِ، لأن اسمكِ هو أجمل كلمة في السماء.",
+    caption: "✦"
+  },
+  {
+    icon: "🌸",
+    quote: "ما في قمر يطلع إلا وبيفتكركِ يا سما، وما في نجمة بتسهر إلا وبتحكي عنكِ.",
+    caption: "✦"
+  },
+  {
+    icon: "💫",
+    quote: "أنتِ يا سما مش بس اسم، أنتِ حالة.. حالة بتخلّي القلب يحسّ إنه في أجمل مكان.",
+    caption: "✦"
+  }
+];
+
+// Petals on lock screen
+const petalsContainer = document.getElementById('lock-petals');
+for (let i = 0; i < 25; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  p.style.left = Math.random() * 100 + '%';
+  p.style.width = (8 + Math.random() * 10) + 'px';
+  p.style.height = (14 + Math.random() * 14) + 'px';
+  p.style.animationDuration = (6 + Math.random() * 8) + 's';
+  p.style.animationDelay = (Math.random() * 10) + 's';
+  petalsContainer.appendChild(p);
+}
+
+function tryEnter() {
+  const val = document.getElementById('password-input').value.trim().toLowerCase();
+  const err = document.getElementById('error-msg');
+  if (val === 'sama'||val === 'سما') {
+    document.getElementById('lock-screen').classList.add('fade-out');
+    setTimeout(() => {
+      document.getElementById('lock-screen').style.display = 'none';
+      openLovePage();
+    }, 950);
+  } else {
+    err.classList.add('show');
+    document.getElementById('password-input').value = '';
+    document.getElementById('password-input').focus();
+    setTimeout(() => err.classList.remove('show'), 2500);
+  }
+}
+
+document.getElementById('password-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') tryEnter();
+});
+
+function openLovePage() {
+  const page = document.getElementById('love-page');
+  page.classList.add('visible');
+
+  // Build cards
+  const grid = document.getElementById('cards-grid');
+  quotes.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = (0.15 * i + 0.3) + 's';
+    card.innerHTML = `
+      <span class="card-number">0${i+1}</span>
+      <span class="card-icon">${q.icon}</span>
+      <p class="card-quote">"${q.quote}"</p>
+      <p class="card-caption">— ${q.caption}</p>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Floating hearts
+  const fhContainer = document.getElementById('floating-hearts');
+  const heartChars = ['♥','❤','💕','💗','💓','🌹','✨','💖'];
+  for (let i = 0; i < 18; i++) {
+    const h = document.createElement('div');
+    h.className = 'fh';
+    h.textContent = heartChars[Math.floor(Math.random() * heartChars.length)];
+    h.style.left = (Math.random() * 100) + '%';
+    h.style.fontSize = (0.8 + Math.random() * 1.2) + 'rem';
+    h.style.animationDuration = (10 + Math.random() * 14) + 's';
+    h.style.animationDelay = (Math.random() * 12) + 's';
+    h.style.opacity = 0;
+    fhContainer.appendChild(h);
+  }
+}
+</script>
+</body>
+</html>
